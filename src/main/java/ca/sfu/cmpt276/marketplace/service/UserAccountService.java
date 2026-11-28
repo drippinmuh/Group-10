@@ -11,10 +11,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.regex.Pattern;
 
 @Service
 public class UserAccountService implements UserDetailsService {
+
+    public static final List<String> CAMPUSES = List.of("Burnaby", "Surrey", "Vancouver");
 
     private static final Pattern SFU_EMAIL = Pattern.compile("^[A-Za-z0-9._%+-]+@sfu\\.ca$");
 
@@ -42,6 +45,28 @@ public class UserAccountService implements UserDetailsService {
         }
         return repository.save(new UserAccount(fullName.trim(), normalized,
                 encoder.encode(password), Role.USER, Instant.now()));
+    }
+
+    public UserAccount findByEmail(String email) {
+        return repository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException("No account for " + email));
+    }
+
+    public UserAccount updateProfile(String email, String fullName, String campus) {
+        if (fullName == null || fullName.isBlank()) {
+            throw new ProfileException("Full name is required.");
+        }
+        if (fullName.trim().length() > 100) {
+            throw new ProfileException("Full name must be 100 characters or fewer.");
+        }
+        String selected = campus == null || campus.isBlank() ? null : campus;
+        if (selected != null && !CAMPUSES.contains(selected)) {
+            throw new ProfileException("Please choose a valid campus.");
+        }
+        UserAccount user = findByEmail(email);
+        user.setFullName(fullName.trim());
+        user.setCampus(selected);
+        return repository.save(user);
     }
 
     @Override

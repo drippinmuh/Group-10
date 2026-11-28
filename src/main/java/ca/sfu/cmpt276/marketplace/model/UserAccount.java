@@ -35,6 +35,8 @@ public class UserAccount {
     @Column(nullable = false)
     private Instant createdAt;
 
+    private String campus;
+
     protected UserAccount() {
     }
 
@@ -68,5 +70,17 @@ public class UserAccount {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public String getCampus() {
+        return campus;
+    }
+
+    public void setCampus(String campus) {
+        this.campus = campus;
     }
 }
