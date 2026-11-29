@@ -9,6 +9,7 @@ import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import ca.sfu.cmpt276.marketplace.model.Listing;
@@ -30,10 +31,12 @@ public class ListingService {
 
     private final UserAccountRepository userAccountRepository;
     private final ListingRepository repository;
+    private final ImageStorageService imageStorageService;
 
-    public ListingService(ListingRepository repository, UserAccountRepository userAccountRepository) {
+    public ListingService(ListingRepository repository, UserAccountRepository userAccountRepository, ImageStorageService imageStorageService) {
         this.repository = repository;
         this.userAccountRepository = userAccountRepository;
+        this.imageStorageService = imageStorageService;
     }
 
     public Listing createListing(
@@ -44,16 +47,25 @@ public class ListingService {
         String category,
         String condition,
         String campus,
-        String imageUrl
+        MultipartFile image
     ) {
         UserAccount seller = userAccountRepository.findByEmail(sellerEmail).orElseThrow(
             () -> new ListingException("Seller not found")
         );
 
         validate(title, description, price);
+        String imageUrl = null;
+        if(image != null && !image.isEmpty()) {
+            imageUrl = imageStorageService.upload(image);
+        }
+        try{
+            Listing listing = new Listing(seller, title, description, price, category, condition, campus, imageUrl);
+            return repository.save(listing);
+        } catch (RuntimeException e) {
+            imageStorageService.delete(imageUrl);
+            throw e;
+        }
 
-        Listing listing = new Listing(seller, title, description, price, category, condition, campus, imageUrl);
-        return repository.save(listing);
     }
 
     public Listing updateListing(
