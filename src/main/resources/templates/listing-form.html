@@ -56,11 +56,23 @@
                    maxlength="255" placeholder="e.g. Burnaby, Surrey, Vancouver">
         </div>
 
+        <div class="mb-3" th:if="${currentImageUrl != null}">
+            <p class="form-label mb-2">Current photo</p>
+            <img th:src="${currentImageUrl}" alt="Current listing photo" class="img-fluid rounded d-block mb-2"
+                 style="max-height: 200px;">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="removeImage" name="removeImage" value="true">
+                <label class="form-check-label" for="removeImage">Remove current photo</label>
+            </div>
+        </div>
+
         <div class="mb-3">
             <label for="image" class="form-label">Photo (optional)</label>
             <input type="file" class="form-control" id="image" name="image"
                    accept="image/jpeg,image/png,image/webp" aria-describedby="imageHelp">
-            <div id="imageHelp" class="form-text">JPEG, PNG or WebP, up to 5 MB.</div>
+            <div id="imageHelp" class="form-text"
+                 th:text="${currentImageUrl != null} ? 'Choose a file to replace the current photo. JPEG, PNG or WebP, up to 5 MB.' : 'JPEG, PNG or WebP, up to 5 MB.'">
+                JPEG, PNG or WebP, up to 5 MB.</div>
         </div>
 
         <button type="submit" class="btn btn-primary"

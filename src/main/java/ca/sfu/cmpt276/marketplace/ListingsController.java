@@ -118,16 +118,18 @@ public class ListingsController {
                     @RequestParam(required = false) String category,
                     @RequestParam(required = false) String condition,
                     @RequestParam(required = false) String campus,
-                    @RequestParam(required = false) String imageUrl,
+                    @RequestParam(required = false) MultipartFile image,
+                    @RequestParam(defaultValue = "false") boolean removeImage,
                     Authentication auth,
                     Model model,
                     RedirectAttributes redirect
     )
     {
         try {
-            service.updateListing(id, auth.getName(), title, description, price, category, condition, campus, imageUrl);
+            service.updateListing(id, auth.getName(), title, description, price, category, condition, campus, removeImage, image);
         } catch (ListingException e) {
-            return editForm(model, id, e.getMessage(), title, description, price, category, condition, campus, imageUrl);
+            String currentImageUrl = service.getOwnedListing(id, auth.getName()).getImageUrl();
+            return editForm(model, id, e.getMessage(), title, description, price, category, condition, campus, currentImageUrl);
         }
         redirect.addFlashAttribute("message", "Listing updated.");
         return "redirect:/listings/" + id;
@@ -168,16 +170,18 @@ public class ListingsController {
 
 
     private static String editForm(Model model, Long id, String error, String title, String description,
-                                   BigDecimal price, String category, String condition, String campus, String imageUrl) {
+                                   BigDecimal price, String category, String condition, String campus, String currentImageUrl) {
         model.addAttribute("listingId", id);
-        model.addAttribute("error", error);
+        if (error != null) {
+            model.addAttribute("error", error);
+        }
         model.addAttribute("title", title);
         model.addAttribute("description", description);
         model.addAttribute("price", price);
         model.addAttribute("category", category);
         model.addAttribute("condition", condition);
         model.addAttribute("campus", campus);
-        model.addAttribute("imageUrl", imageUrl);
+        model.addAttribute("currentImageUrl", currentImageUrl);
         return "listing-form";
     }
 

@@ -6,6 +6,7 @@ import ca.sfu.cmpt276.marketplace.repository.UserAccountRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -77,7 +78,8 @@ public class ListingService {
         String category,
         String condition,
         String campus,
-        String imageUrl
+        boolean removeImage,
+        MultipartFile image
     ) {
         Listing listing = getOwnedListing(id, email);
         validate(title, description, price);
@@ -88,9 +90,32 @@ public class ListingService {
         listing.setCategory(category);
         listing.setCondition(condition);
         listing.setCampus(campus);
-        listing.setImageUrl(imageUrl);
 
-        return repository.save(listing);
+        String newUrl=null;
+        String oldUrl = listing.getImageUrl();
+        if (image != null && !image.isEmpty()){
+            newUrl = imageStorageService.upload(image);
+        }
+
+        if (newUrl != null){
+            listing.setImageUrl(newUrl);
+        }
+        else if (removeImage == true){
+            listing.setImageUrl(null);
+        }
+        try{
+            Listing updatedListing = repository.save(listing);
+            if (! Objects.equals(listing.getImageUrl(),(oldUrl)) && oldUrl !=null){
+                imageStorageService.delete(oldUrl);
+            }
+            return updatedListing;
+        }
+        catch(RuntimeException e){
+            imageStorageService.delete(newUrl);
+            throw e;
+        }
+
+
     }
 
     // Soft delete: preserve the row for related records.
