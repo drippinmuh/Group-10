@@ -6,11 +6,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 public enum ImageType {
 
-    JPEG("jpg", "image/jpg", new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}),
+    JPEG("jpg", "image/jpeg", new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}),
     PNG("png", "image/png", new byte[] {(byte) 0x89, (byte) 0x50, (byte) 0x4E, (byte) 0x47, (byte) 0x0D, (byte) 0x0A, (byte) 0x1A, (byte) 0x0A}),
     WEBP("webp", "image/webp", new byte[] {(byte) 0x52, (byte) 0x49, (byte) 0x46, (byte) 0x46});
 
-    private final String extention;
+    private final String extension;
     private final String contentType;
     private final byte[] signature;
     public static final long MAX_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -39,14 +39,14 @@ public enum ImageType {
         throw new ListingException("Image must be a JPEG, PNG, or WebP file.");
     }
 
-    ImageType(String extention, String contentType, byte[] signature) {
-        this.extention = extention;
+    ImageType(String extension, String contentType, byte[] signature) {
+        this.extension = extension;
         this.contentType = contentType;
         this.signature = signature;
     }
 
-    public String getExtention() {
-        return extention;
+    public String getExtension() {
+        return extension;
     }
 
     public String getContentType() {
