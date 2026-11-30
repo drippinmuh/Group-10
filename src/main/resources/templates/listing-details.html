@@ -47,6 +47,7 @@
     <p>Condition: <span th:text="${listing.condition}"></span></p>
     <p>Campus: <span th:text="${listing.campus}"></span></p>
     <p>Seller: <span th:text="${listing.seller.email}"></span></p>
+    <p><a th:href="@{/sellers/{id}/reviews(id=${listing.seller.id})}">View Seller Reviews</a></p>
     <p>Created At: <span th:text="${#dates.format(listing.createdAt, 'yyyy-MM-dd HH:mm:ss')}"></span></p>
     <div th:if="${listing.imageUrl}">
         <p>Image:</p>

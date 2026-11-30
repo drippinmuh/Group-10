@@ -24,6 +24,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin", "/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/listings/*/report").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/sellers/*/reviews").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/sellers/*/reviews").authenticated()
                         .requestMatchers("/listings/new", "/listings/*/edit", "/listings/*/delete", "/listings/*/update-status").authenticated()
                         .requestMatchers(HttpMethod.POST, "/listings").authenticated()
                         .requestMatchers("/", "/listings", "/listings/**", "/login", "/register",
