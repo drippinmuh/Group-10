@@ -4,25 +4,19 @@ import ca.sfu.cmpt276.marketplace.repository.ListingRepository;
 import ca.sfu.cmpt276.marketplace.repository.UserAccountRepository;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import ca.sfu.cmpt276.marketplace.model.Listing;
 import ca.sfu.cmpt276.marketplace.model.UserAccount;
 import ca.sfu.cmpt276.marketplace.model.ListingStatus;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Locale;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-import java.util.Comparator;
 
 
 @Service
@@ -30,10 +24,12 @@ public class ListingService {
 
     private final UserAccountRepository userAccountRepository;
     private final ListingRepository repository;
+    private final ImageStorageService imageStorageService;
 
-    public ListingService(ListingRepository repository, UserAccountRepository userAccountRepository) {
+    public ListingService(ListingRepository repository, UserAccountRepository userAccountRepository, ImageStorageService imageStorageService) {
         this.repository = repository;
         this.userAccountRepository = userAccountRepository;
+        this.imageStorageService = imageStorageService;
     }
 
     public Listing createListing(
@@ -44,16 +40,25 @@ public class ListingService {
         String category,
         String condition,
         String campus,
-        String imageUrl
+        MultipartFile image
     ) {
         UserAccount seller = userAccountRepository.findByEmail(sellerEmail).orElseThrow(
             () -> new ListingException("Seller not found")
         );
 
         validate(title, description, price);
+        String imageUrl = null;
+        if(image != null && !image.isEmpty()) {
+            imageUrl = imageStorageService.upload(image);
+        }
+        try{
+            Listing listing = new Listing(seller, title, description, price, category, condition, campus, imageUrl);
+            return repository.save(listing);
+        } catch (RuntimeException e) {
+            imageStorageService.delete(imageUrl);
+            throw e;
+        }
 
-        Listing listing = new Listing(seller, title, description, price, category, condition, campus, imageUrl);
-        return repository.save(listing);
     }
 
     public Listing updateListing(
@@ -65,7 +70,8 @@ public class ListingService {
         String category,
         String condition,
         String campus,
-        String imageUrl
+        boolean removeImage,
+        MultipartFile image
     ) {
         Listing listing = getOwnedListing(id, email);
         validate(title, description, price);
@@ -76,9 +82,33 @@ public class ListingService {
         listing.setCategory(category);
         listing.setCondition(condition);
         listing.setCampus(campus);
-        listing.setImageUrl(imageUrl);
 
-        return repository.save(listing);
+        String newUrl=null;
+        String oldUrl = listing.getImageUrl();
+        if (image != null && !image.isEmpty()){
+            newUrl = imageStorageService.upload(image);
+        }
+
+        if (newUrl != null){
+            listing.setImageUrl(newUrl);
+        }
+        else if (removeImage == true){
+            listing.setImageUrl(null);
+        }
+        Listing updatedListing;
+        try{
+            updatedListing = repository.save(listing);
+        }
+        catch(RuntimeException e){
+            imageStorageService.delete(newUrl);
+            throw e;
+        }
+        // Only delete the old image once the save has succeeded.
+        if (! Objects.equals(listing.getImageUrl(),(oldUrl)) && oldUrl !=null){
+            imageStorageService.delete(oldUrl);
+        }
+        return updatedListing;
+
     }
 
     // Soft delete: preserve the row for related records.

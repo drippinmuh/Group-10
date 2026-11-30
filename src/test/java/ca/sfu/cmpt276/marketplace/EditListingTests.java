@@ -155,8 +155,7 @@ class EditListingTests {
                         .param("price", "18.50")
                         .param("category", "Books")
                         .param("condition", "Fair")
-                        .param("campus", "Surrey")
-                        .param("imageUrl", "https://example.com/book.jpg"))
+                        .param("campus", "Surrey"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/listings/" + listing.getId()))
                 .andExpect(flash().attribute("message", "Listing updated."));
@@ -168,7 +167,6 @@ class EditListingTests {
         assertEquals("Books", updated.getCategory());
         assertEquals("Fair", updated.getCondition());
         assertEquals("Surrey", updated.getCampus());
-        assertEquals("https://example.com/book.jpg", updated.getImageUrl());
         assertEquals(SELLER_EMAIL, updated.getSeller().getEmail());
         assertEquals(ListingStatus.AVAILABLE, updated.getStatus());
         assertEquals(1, listingRepository.count());
