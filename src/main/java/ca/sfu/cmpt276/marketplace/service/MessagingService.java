@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -88,8 +89,45 @@ public class MessagingService {
                         c,
                         c.getBuyer().getId().equals(user.getId()) ? c.getSeller() : c.getBuyer(),
                         messageRepository.findFirstByConversation_IdOrderBySentAtDescIdDesc(c.getId())
-                                .orElse(null)))
+                                .orElse(null),
+                        c.isUnreadFor(email)))
                 .toList();
+    }
+
+    /** US-23: open a conversation in the Messages page and mark it as read for this user. */
+    @Transactional
+    public ConversationThread openConversation(Long conversationId, String email) {
+        Conversation conversation = findForParticipant(conversationId, email);
+        conversation.markReadBy(email, Instant.now());
+        return new ConversationThread(conversation,
+                messageRepository.findByConversation_IdOrderBySentAtAscIdAsc(conversationId));
+    }
+
+    /**
+     * US-23: messages newer than {@code afterId}, for the open chat to add without reloading.
+     * Seeing them counts as reading them.
+     */
+    @Transactional
+    public List<Message> getNewMessages(Long conversationId, String email, Long afterId) {
+        Conversation conversation = findForParticipant(conversationId, email);
+        conversation.markReadBy(email, Instant.now());
+        return messageRepository.findByConversation_IdAndIdGreaterThanOrderBySentAtAscIdAsc(
+                conversationId, afterId == null ? 0L : afterId);
+    }
+
+    /** US-23: number of conversations with messages this user hasn't seen, for the navbar badge. */
+    @Transactional(readOnly = true)
+    public long countUnread(String email) {
+        return conversationRepository.countUnreadFor(email);
+    }
+
+    private Conversation findForParticipant(Long conversationId, String email) {
+        Conversation conversation = conversationRepository.findWithDetailsById(conversationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found"));
+        if (!conversation.isParticipant(email)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return conversation;
     }
 
     /** US-22: reply inside an existing conversation. Only the buyer and the seller may reply. */
@@ -122,7 +160,7 @@ public class MessagingService {
         MeetupLocation place = new MeetupLocation(cleanName, cleanAddress, latitude, longitude);
         Message message = messageRepository.save(
                 Message.meetupSuggestion(conversation, currentUser(email), place));
-        conversation.recordMessageAt(message.getSentAt());
+        conversation.recordMessage(message.getSentAt(), email);
         return message;
     }
 
@@ -141,7 +179,7 @@ public class MessagingService {
 
     private Message addMessage(Conversation conversation, UserAccount sender, String body) {
         Message message = messageRepository.save(new Message(conversation, sender, body));
-        conversation.recordMessageAt(message.getSentAt());
+        conversation.recordMessage(message.getSentAt(), sender.getEmail());
         return message;
     }
 

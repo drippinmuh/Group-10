@@ -217,10 +217,11 @@ class MeetupSuggestionTests {
     }
 
     // SPOT-12: a normal text message is not shown as a spot card
+    // (checks for the card's class in the HTML; the page's script also mentions the card text)
     @Test
     void normalMessageIsNotASpotCard() throws Exception {
         mockMvc.perform(get("/messages/" + conversation.getId()).with(user(BUYER)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("Suggested meetup spot"))));
+                .andExpect(content().string(not(containsString(" spot-card\""))));
     }
 }

@@ -2,6 +2,7 @@ package ca.sfu.cmpt276.marketplace;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 
 import org.springframework.security.core.Authentication;
@@ -11,9 +12,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import ca.sfu.cmpt276.marketplace.model.Conversation;
+import ca.sfu.cmpt276.marketplace.model.Message;
 import ca.sfu.cmpt276.marketplace.model.UserAccount;
 import ca.sfu.cmpt276.marketplace.service.ConversationThread;
 import ca.sfu.cmpt276.marketplace.service.MessagingException;
@@ -65,7 +68,8 @@ public class MessageController {
     @GetMapping("/messages/{id}")
     public String conversation(@PathVariable Long id, Authentication auth, Model model) {
         // Load the conversation first so outsiders get 403 and missing IDs get 404.
-        ConversationThread thread = messagingService.getConversation(id, auth.getName());
+        // Opening it also marks it as read (US-23), before the inbox list is built.
+        ConversationThread thread = messagingService.openConversation(id, auth.getName());
         Conversation conversation = thread.conversation();
         UserAccount otherParty = conversation.getBuyer().getEmail().equals(auth.getName())
                 ? conversation.getSeller()
@@ -108,6 +112,31 @@ public class MessageController {
             redirect.addFlashAttribute("replyError", e.getMessage());
         }
         return "redirect:/messages/" + id;
+    }
+
+    /** US-23: one message as JSON, for the open chat to add without reloading. */
+    public record MessageUpdate(Long id, boolean mine, String senderName, String body, String time,
+                                String placeName, String placeAddress, String placeMapUrl) {
+    }
+
+    /** US-23: the open chat asks for messages newer than the last one it shows, every few seconds. */
+    @GetMapping("/messages/{id}/updates")
+    @ResponseBody
+    public List<MessageUpdate> updates(@PathVariable Long id,
+                                       @RequestParam(defaultValue = "0") Long after,
+                                       Authentication auth) {
+        List<Message> messages = messagingService.getNewMessages(id, auth.getName(), after);
+        return messages.stream()
+                .map(m -> new MessageUpdate(
+                        m.getId(),
+                        m.getSender().getEmail().equals(auth.getName()),
+                        m.getSender().getFullName(),
+                        m.getBody(),
+                        TIME_FORMAT.format(m.getSentAt()),
+                        m.getPlaceName(),
+                        m.getPlaceAddress(),
+                        m.getPlaceMapUrl()))
+                .toList();
     }
 
     private void addInbox(Model model, String email) {

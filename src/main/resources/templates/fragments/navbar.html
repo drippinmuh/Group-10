@@ -12,7 +12,11 @@
 
             <th:block th:if="${currentUserEmail != null}">
                 <a class="btn btn-outline-primary" href="/my-listings">My Listings</a>
-                <a class="btn btn-primary" href="/messages">Messages</a>
+                <a class="btn btn-primary" href="/messages">Messages
+                    <span th:if="${unreadMessageCount != null and unreadMessageCount > 0}" id="unread-badge"
+                          class="badge rounded-pill bg-danger ms-1" th:text="${unreadMessageCount}"
+                          th:attr="aria-label=${unreadMessageCount + ' unread conversations'}">1</span>
+                </a>
                 <a class="btn btn-success" href="/listings/new">Sell an Item</a>
                 <a class="btn btn-outline-danger" href="/favourites">My Favourites</a>
                 <a th:if="${isAdmin}" class="btn btn-outline-danger" href="/admin">Admin Dashboard</a>

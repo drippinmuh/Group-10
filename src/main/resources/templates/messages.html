@@ -38,6 +38,13 @@
             align-items: center;
             justify-content: center;
         }
+        .unread-dot {
+            width: 10px;
+            height: 10px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #0d6efd;
+        }
         .thumb-img {
             position: absolute;
             inset: 0;
@@ -129,11 +136,13 @@
                                        th:text="${timeFormat.format(row.lastMessage().sentAt)}">Nov 27</small>
                             </div>
                             <div class="small text-truncate" th:text="${row.conversation().listing.title}">Listing</div>
-                            <div class="small text-muted text-truncate" th:if="${row.lastMessage() != null}"
+                            <div class="small text-truncate" th:if="${row.lastMessage() != null}"
+                                 th:classappend="${row.unread()} ? 'fw-semibold text-body' : 'text-muted'"
                                  th:text="${(row.lastMessage().sender.email == currentUserEmail ? 'You: ' : '') + row.lastMessage().body}">
                                 Last message
                             </div>
                         </div>
+                        <span th:if="${row.unread()}" class="unread-dot" title="Unread"></span>
                     </a>
                 </div>
             </aside>
@@ -170,7 +179,9 @@
 
                     <div th:if="${message}" class="alert alert-success small py-2 m-3 mb-0" th:text="${message}"></div>
 
-                    <div id="chat-scroll" class="chat-scroll flex-grow-1 p-3 d-flex flex-column gap-3">
+                    <div id="chat-scroll" class="chat-scroll flex-grow-1 p-3 d-flex flex-column gap-3"
+                         th:attr="data-updates-url=@{/messages/{id}/updates(id=${conversation.id})},
+                                  data-last-id=${messages.isEmpty() ? 0 : messages[messages.size() - 1].id}">
                         <div th:each="m : ${messages}"
                              th:with="mine=${m.sender.email == currentUserEmail}"
                              th:class="${mine} ? 'd-flex flex-column align-items-end' : 'd-flex flex-column align-items-start'">
@@ -249,6 +260,79 @@
             if (window.innerWidth >= 768) {
                 input.focus();
             }
+        })();
+
+        // US-23: check for new messages every 5 seconds and add them without reloading
+        (function () {
+            var scroll = document.getElementById('chat-scroll');
+            if (!scroll || !window.fetch) {
+                return;
+            }
+            var url = scroll.dataset.updatesUrl;
+            var lastId = parseInt(scroll.dataset.lastId, 10) || 0;
+
+            function el(tag, className, text) {
+                var node = document.createElement(tag);
+                if (className) {
+                    node.className = className;
+                }
+                if (text != null) {
+                    node.textContent = text; // never innerHTML: message text is shown, not run
+                }
+                return node;
+            }
+
+            function addMessage(m) {
+                var row = el('div', m.mine ? 'd-flex flex-column align-items-end'
+                                           : 'd-flex flex-column align-items-start');
+                row.appendChild(el('div', 'small text-muted mb-1', (m.mine ? 'You' : m.senderName) + ' \u00b7 ' + m.time));
+                var bubbleClass = m.mine ? 'bubble bubble-mine' : 'bubble bubble-theirs';
+                if (m.placeName) {
+                    var card = el('div', bubbleClass + ' spot-card');
+                    card.appendChild(el('div', 'small opacity-75', '\ud83d\udccd Suggested meetup spot'));
+                    card.appendChild(el('div', 'fw-semibold', m.placeName));
+                    card.appendChild(el('div', 'small', m.placeAddress));
+                    var link = el('a', 'small', 'View on map \u2197');
+                    link.href = m.placeMapUrl;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    card.appendChild(link);
+                    row.appendChild(card);
+                } else {
+                    row.appendChild(el('div', bubbleClass, m.body));
+                }
+                scroll.appendChild(row);
+            }
+
+            function poll() {
+                if (document.hidden) {
+                    return; // don't poll while the tab is in the background
+                }
+                fetch(url + '?after=' + lastId, { headers: { 'Accept': 'application/json' } })
+                    .then(function (response) {
+                        return response.ok ? response.json() : [];
+                    })
+                    .then(function (messages) {
+                        if (!messages.length) {
+                            return;
+                        }
+                        var nearBottom = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 120;
+                        messages.forEach(function (m) {
+                            if (m.id > lastId) {
+                                addMessage(m);
+                                lastId = m.id;
+                            }
+                        });
+                        if (nearBottom) {
+                            scroll.scrollTop = scroll.scrollHeight;
+                        }
+                    })
+                    .catch(function () {
+                        // network hiccup or logged out: try again next time
+                    });
+            }
+
+            setInterval(poll, 5000);
         })();
     </script>
 
