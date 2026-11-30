@@ -4,6 +4,7 @@ import ca.sfu.cmpt276.marketplace.repository.ListingRepository;
 import ca.sfu.cmpt276.marketplace.repository.UserAccountRepository;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -16,15 +17,6 @@ import org.springframework.web.server.ResponseStatusException;
 import ca.sfu.cmpt276.marketplace.model.Listing;
 import ca.sfu.cmpt276.marketplace.model.UserAccount;
 import ca.sfu.cmpt276.marketplace.model.ListingStatus;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Locale;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-import java.util.Comparator;
 
 
 @Service
@@ -103,18 +95,19 @@ public class ListingService {
         else if (removeImage == true){
             listing.setImageUrl(null);
         }
+        Listing updatedListing;
         try{
-            Listing updatedListing = repository.save(listing);
-            if (! Objects.equals(listing.getImageUrl(),(oldUrl)) && oldUrl !=null){
-                imageStorageService.delete(oldUrl);
-            }
-            return updatedListing;
+            updatedListing = repository.save(listing);
         }
         catch(RuntimeException e){
             imageStorageService.delete(newUrl);
             throw e;
         }
-
+        // Only delete the old image once the save has succeeded.
+        if (! Objects.equals(listing.getImageUrl(),(oldUrl)) && oldUrl !=null){
+            imageStorageService.delete(oldUrl);
+        }
+        return updatedListing;
 
     }
 

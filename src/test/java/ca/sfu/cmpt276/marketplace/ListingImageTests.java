@@ -282,6 +282,24 @@ class ListingImageTests {
     }
 
     @Test
+    void editFormShowsFlashError() throws Exception {
+        Listing listing = seedListingWithImage(OLD);
+
+        mockMvc.perform(get("/listings/{id}/edit", listing.getId()).with(user(SELLER_EMAIL))
+                        .flashAttr("error", "Image must be 5 MB or smaller."))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Image must be 5 MB or smaller.")));
+    }
+
+    @Test
+    void newFormShowsFlashError() throws Exception {
+        mockMvc.perform(get("/listings/new").with(user(SELLER_EMAIL))
+                        .flashAttr("error", "Image must be 5 MB or smaller."))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Image must be 5 MB or smaller.")));
+    }
+
+    @Test
     void editFormForListingWithoutImageHasNoRemoveCheckbox() throws Exception {
         Listing listing = seedListingWithImage(null);
 
