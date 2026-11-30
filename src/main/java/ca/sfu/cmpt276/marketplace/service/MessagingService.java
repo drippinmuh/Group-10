@@ -3,6 +3,7 @@ package ca.sfu.cmpt276.marketplace.service;
 import ca.sfu.cmpt276.marketplace.model.Conversation;
 import ca.sfu.cmpt276.marketplace.model.Listing;
 import ca.sfu.cmpt276.marketplace.model.ListingStatus;
+import ca.sfu.cmpt276.marketplace.model.MeetupLocation;
 import ca.sfu.cmpt276.marketplace.model.Message;
 import ca.sfu.cmpt276.marketplace.model.UserAccount;
 import ca.sfu.cmpt276.marketplace.repository.ConversationRepository;
@@ -94,6 +95,39 @@ public class MessagingService {
     /** US-22: reply inside an existing conversation. Only the buyer and the seller may reply. */
     @Transactional
     public Message reply(Long conversationId, String email, String text) {
+        Conversation conversation = openConversationForSending(conversationId, email);
+        String body = cleanBody(text);
+        return addMessage(conversation, currentUser(email), body);
+    }
+
+    /**
+     * US-24: share a meetup spot in a conversation. The place comes from the meetup search page,
+     * but it arrives as form fields, so every value is checked again here.
+     */
+    @Transactional
+    public Message suggestMeetupSpot(Long conversationId, String email, String name, String address,
+                                     Double latitude, Double longitude) {
+        Conversation conversation = openConversationForSending(conversationId, email);
+
+        String cleanName = name == null ? "" : name.trim();
+        String cleanAddress = address == null ? "" : address.trim();
+        if (cleanName.isEmpty() || cleanName.length() > 200 || cleanAddress.length() > 500) {
+            throw new MessagingException("That meetup spot isn't valid. Please search again.");
+        }
+        if (latitude == null || longitude == null
+                || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+            throw new MessagingException("That meetup spot isn't valid. Please search again.");
+        }
+
+        MeetupLocation place = new MeetupLocation(cleanName, cleanAddress, latitude, longitude);
+        Message message = messageRepository.save(
+                Message.meetupSuggestion(conversation, currentUser(email), place));
+        conversation.recordMessageAt(message.getSentAt());
+        return message;
+    }
+
+    /** Shared checks before sending into a conversation: it exists, you're in it, and it's open. */
+    private Conversation openConversationForSending(Long conversationId, String email) {
         Conversation conversation = conversationRepository.findWithDetailsById(conversationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found"));
         if (!conversation.isParticipant(email)) {
@@ -102,8 +136,7 @@ public class MessagingService {
         if (conversation.getListing().getStatus() == ListingStatus.REMOVED) {
             throw new MessagingException("This listing has been removed, so this conversation is closed.");
         }
-        String body = cleanBody(text);
-        return addMessage(conversation, currentUser(email), body);
+        return conversation;
     }
 
     private Message addMessage(Conversation conversation, UserAccount sender, String body) {

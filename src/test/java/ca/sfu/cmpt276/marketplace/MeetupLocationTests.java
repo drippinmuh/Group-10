@@ -182,6 +182,27 @@ class MeetupLocationTests {
                 .andExpect(content().string(not(containsString("Find a Meetup Spot"))));
     }
 
+    // SPOT-13: opened from a chat, each result has a "Suggest this spot" button for that conversation
+    @Test
+    void searchFromChatShowsSuggestButtons() throws Exception {
+        mockMvc.perform(get("/meetup-locations").param("q", "library").param("campus", "Burnaby")
+                        .param("conversationId", "42").with(user(USER_EMAIL)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Suggest this spot")))
+                .andExpect(content().string(containsString("/messages/42/suggest-spot")))
+                .andExpect(content().string(containsString("Back to conversation")));
+    }
+
+    // SPOT-14: opened from a listing (no conversation), there are no suggest buttons
+    @Test
+    void searchFromListingHasNoSuggestButtons() throws Exception {
+        mockMvc.perform(get("/meetup-locations").param("q", "library").param("campus", "Burnaby")
+                        .param("listingId", "7").with(user(USER_EMAIL)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Suggest this spot"))))
+                .andExpect(content().string(containsString("Back to listing")));
+    }
+
     private Listing createListing() {
         userService.register("Test Seller", SELLER_EMAIL, "password123");
         return listingService.createListing(SELLER_EMAIL, "Desk Lamp", "Working desk lamp",

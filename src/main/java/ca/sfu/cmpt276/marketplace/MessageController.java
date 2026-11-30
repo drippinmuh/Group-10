@@ -93,6 +93,23 @@ public class MessageController {
         return "redirect:/messages/" + id;
     }
 
+    /** US-24: share a meetup spot from the meetup search page into this conversation. */
+    @PostMapping("/messages/{id}/suggest-spot")
+    public String suggestSpot(@PathVariable Long id,
+                              @RequestParam(required = false) String name,
+                              @RequestParam(required = false) String address,
+                              @RequestParam(required = false) Double latitude,
+                              @RequestParam(required = false) Double longitude,
+                              Authentication auth,
+                              RedirectAttributes redirect) {
+        try {
+            messagingService.suggestMeetupSpot(id, auth.getName(), name, address, latitude, longitude);
+        } catch (MessagingException e) {
+            redirect.addFlashAttribute("replyError", e.getMessage());
+        }
+        return "redirect:/messages/" + id;
+    }
+
     private void addInbox(Model model, String email) {
         model.addAttribute("inbox", messagingService.getInbox(email));
         model.addAttribute("timeFormat", TIME_FORMAT);
