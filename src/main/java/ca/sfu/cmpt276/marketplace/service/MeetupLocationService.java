@@ -51,6 +51,7 @@ public class MeetupLocationService {
             cache.put(key, results);
             return results;
         } catch (RestClientException e) {
+            e.printStackTrace();
             throw new MeetupLocationException("Location search is unavailable right now. Please try again in a moment.");
         }
     }
