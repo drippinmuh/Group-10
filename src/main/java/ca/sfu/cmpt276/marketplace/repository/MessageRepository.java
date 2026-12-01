@@ -16,4 +16,8 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     /** The newest message in a conversation, for the inbox preview. */
     @EntityGraph(attributePaths = "sender")
     Optional<Message> findFirstByConversation_IdOrderBySentAtDescIdDesc(Long conversationId);
+
+    /** US-23: messages added after the newest one the page already shows. */
+    @EntityGraph(attributePaths = "sender")
+    List<Message> findByConversation_IdAndIdGreaterThanOrderBySentAtAscIdAsc(Long conversationId, Long afterId);
 }

@@ -49,6 +49,11 @@ public class Conversation {
     @Column(nullable = false)
     private Instant lastMessageAt;
 
+    // US-23: when each side last saw this conversation. Null means "never opened".
+    private Instant buyerLastReadAt;
+
+    private Instant sellerLastReadAt;
+
     protected Conversation() {
     }
 
@@ -65,8 +70,25 @@ public class Conversation {
         return buyer.getEmail().equals(email) || seller.getEmail().equals(email);
     }
 
-    public void recordMessageAt(Instant sentAt) {
+    /** A new message was sent: it's the latest activity, and the sender has obviously read it. */
+    public void recordMessage(Instant sentAt, String senderEmail) {
         this.lastMessageAt = sentAt;
+        markReadBy(senderEmail, sentAt);
+    }
+
+    /** US-23: remember that this user has seen everything up to {@code at}. */
+    public void markReadBy(String email, Instant at) {
+        if (buyer.getEmail().equals(email)) {
+            buyerLastReadAt = at;
+        } else if (seller.getEmail().equals(email)) {
+            sellerLastReadAt = at;
+        }
+    }
+
+    /** US-23: true if there's a message newer than the last time this user opened the conversation. */
+    public boolean isUnreadFor(String email) {
+        Instant lastRead = buyer.getEmail().equals(email) ? buyerLastReadAt : sellerLastReadAt;
+        return lastRead == null || lastMessageAt.isAfter(lastRead);
     }
 
     public Long getId() {
