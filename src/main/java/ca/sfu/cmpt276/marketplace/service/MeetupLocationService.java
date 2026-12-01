@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.UnknownContentTypeException;
 
 import ca.sfu.cmpt276.marketplace.model.MeetupLocation;
 import ca.sfu.cmpt276.marketplace.model.SfuCampus;
@@ -52,6 +53,15 @@ public class MeetupLocationService {
             return results;
         } catch (RestClientException e) {
             e.printStackTrace();
+
+            if (e instanceof UnknownContentTypeException ex) {
+                System.err.println("Nominatim status: " + ex.getStatusCode());
+
+                String body = ex.getResponseBodyAsString();
+                System.err.println("Nominatim response: " +
+                        body.substring(0, Math.min(body.length(), 2000)));
+            }
+
             throw new MeetupLocationException("Location search is unavailable right now. Please try again in a moment.");
         }
     }
