@@ -41,6 +41,17 @@ public class Message {
     @Column(nullable = false, updatable = false)
     private Instant sentAt;
 
+    // US-24: set only when this message suggests a meetup spot; null for normal messages.
+    @Column(length = 200)
+    private String placeName;
+
+    @Column(length = 500)
+    private String placeAddress;
+
+    private Double placeLatitude;
+
+    private Double placeLongitude;
+
     protected Message() {
     }
 
@@ -49,6 +60,44 @@ public class Message {
         this.sender = sender;
         this.body = body;
         this.sentAt = Instant.now();
+    }
+
+    /** US-24: a message that suggests a meetup spot found with the Nominatim search. */
+    public static Message meetupSuggestion(Conversation conversation, UserAccount sender, MeetupLocation place) {
+        Message message = new Message(conversation, sender, "Suggested a meetup spot: " + place.name());
+        message.placeName = place.name();
+        message.placeAddress = place.address();
+        message.placeLatitude = place.latitude();
+        message.placeLongitude = place.longitude();
+        return message;
+    }
+
+    public boolean isMeetupSuggestion() {
+        return placeName != null;
+    }
+
+    /** OpenStreetMap link for a suggested spot, or null for a normal message. */
+    public String getPlaceMapUrl() {
+        if (!isMeetupSuggestion()) {
+            return null;
+        }
+        return new MeetupLocation(placeName, placeAddress, placeLatitude, placeLongitude).mapUrl();
+    }
+
+    public String getPlaceName() {
+        return placeName;
+    }
+
+    public String getPlaceAddress() {
+        return placeAddress;
+    }
+
+    public Double getPlaceLatitude() {
+        return placeLatitude;
+    }
+
+    public Double getPlaceLongitude() {
+        return placeLongitude;
     }
 
     public Long getId() {

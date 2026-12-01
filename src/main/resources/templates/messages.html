@@ -66,6 +66,18 @@
             color: #212529;
             border-bottom-left-radius: 0.3rem;
         }
+        .spot-card {
+            min-width: 220px;
+            max-width: 340px;
+            white-space: normal; /* the card's HTML has line breaks; don't show them as blank lines */
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+        .spot-card a {
+            color: inherit;
+            font-weight: 600;
+        }
         .reply-input {
             resize: none;
             border-radius: 1.25rem;
@@ -149,6 +161,9 @@
                                 (<span th:text="${otherParty.email}">email</span>)
                             </div>
                         </div>
+                        <a th:unless="${removed}"
+                           th:href="@{/meetup-locations(campus=${conversation.listing.campus}, conversationId=${conversation.id})}"
+                           class="btn btn-sm btn-outline-success text-nowrap">Find a meetup spot</a>
                         <a th:unless="${removed}" th:href="@{/listings/{id}(id=${conversation.listing.id})}"
                            class="btn btn-sm btn-outline-secondary text-nowrap">View listing</a>
                     </div>
@@ -164,8 +179,18 @@
                                 &middot;
                                 <span th:text="${timeFormat.format(m.sentAt)}">Nov 27, 6:31 p.m.</span>
                             </div>
-                            <div th:class="${mine} ? 'bubble bubble-mine' : 'bubble bubble-theirs'"
+                            <div th:unless="${m.meetupSuggestion}"
+                                 th:class="${mine} ? 'bubble bubble-mine' : 'bubble bubble-theirs'"
                                  th:text="${m.body}">Message text</div>
+                            <!-- US-24: a suggested meetup spot shows as a card with a map link -->
+                            <div th:if="${m.meetupSuggestion}"
+                                 th:class="${mine} ? 'bubble bubble-mine spot-card' : 'bubble bubble-theirs spot-card'">
+                                <div class="small opacity-75">&#128205; Suggested meetup spot</div>
+                                <div class="fw-semibold" th:text="${m.placeName}">W.A.C. Bennett Library</div>
+                                <div class="small" th:text="${m.placeAddress}">Address</div>
+                                <a th:href="${m.placeMapUrl}" target="_blank" rel="noopener noreferrer"
+                                   class="small">View on map &#8599;</a>
+                            </div>
                         </div>
                     </div>
 

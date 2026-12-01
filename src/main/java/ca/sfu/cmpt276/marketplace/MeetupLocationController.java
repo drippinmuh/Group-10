@@ -28,6 +28,7 @@ public class MeetupLocationController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String campus,
             @RequestParam(required = false) Long listingId,
+            @RequestParam(required = false) Long conversationId,
             Model model) {
 
         SfuCampus selected = SfuCampus.fromName(campus);
@@ -35,6 +36,8 @@ public class MeetupLocationController {
         model.addAttribute("campus", selected);
         model.addAttribute("campuses", SfuCampus.values());
         model.addAttribute("listingId", listingId);
+        // US-24: when opened from a chat, each result gets a "Suggest this spot" button.
+        model.addAttribute("conversationId", conversationId);
 
         if (q != null) {
             try {

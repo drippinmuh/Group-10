@@ -61,7 +61,9 @@
     <div th:replace="~{fragments/navbar :: navbar}"></div>
 
     <div class="container my-5">
-        <a th:if="${listingId != null}" th:href="@{/listings/{id}(id=${listingId})}"
+        <a th:if="${conversationId != null}" th:href="@{/messages/{id}(id=${conversationId})}"
+           class="btn btn-link px-0 mb-2">&larr; Back to conversation</a>
+        <a th:if="${conversationId == null and listingId != null}" th:href="@{/listings/{id}(id=${listingId})}"
            class="btn btn-link px-0 mb-2">&larr; Back to listing</a>
 
         <h1 class="mb-1">Find a Meetup Spot</h1>
@@ -71,6 +73,7 @@
         <form th:action="@{/meetup-locations}" method="get"
               class="row g-2 mb-4 p-3 bg-white rounded-4 shadow-sm">
             <input type="hidden" name="listingId" th:if="${listingId != null}" th:value="${listingId}">
+            <input type="hidden" name="conversationId" th:if="${conversationId != null}" th:value="${conversationId}">
             <div class="col-md-6">
                 <label for="q" class="form-label">Place</label>
                 <input type="text" class="form-control" id="q" name="q" th:value="${q}"
@@ -113,6 +116,16 @@
                                 <p class="small text-muted mb-2" th:text="${place.address()}">Address</p>
                                 <a th:href="${place.mapUrl()}" target="_blank" rel="noopener noreferrer"
                                    class="small" onclick="event.stopPropagation()">Open in OpenStreetMap &#8599;</a>
+                                <!-- US-24: share this place in the conversation the user came from -->
+                                <form th:if="${conversationId != null}"
+                                      th:action="@{/messages/{id}/suggest-spot(id=${conversationId})}" method="post"
+                                      class="mt-2" onclick="event.stopPropagation()">
+                                    <input type="hidden" name="name" th:value="${place.name()}">
+                                    <input type="hidden" name="address" th:value="${place.address()}">
+                                    <input type="hidden" name="latitude" th:value="${place.latitude()}">
+                                    <input type="hidden" name="longitude" th:value="${place.longitude()}">
+                                    <button type="submit" class="btn btn-sm btn-primary">Suggest this spot</button>
+                                </form>
                             </div>
                         </div>
                     </div>
