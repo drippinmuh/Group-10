@@ -113,6 +113,16 @@ class UnreadMessagesTests {
         assertEquals(0, messagingService.countUnread(SELLER));
     }
 
+    // UNREAD-04b: the navbar badge on the opened conversation page is already cleared
+    @Test
+    void badgeClearedOnOpenedConversationPage() throws Exception {
+        Conversation c = messagingService.contactSeller(listing.getId(), BUYER, "Is this available?");
+
+        mockMvc.perform(get("/messages/" + c.getId()).with(user(SELLER)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("id=\"unread-badge\""))));
+    }
+
     // UNREAD-05: a reply is unread for the other person and read for the person who sent it
     @Test
     void replyFlipsUnreadToOtherPerson() throws Exception {

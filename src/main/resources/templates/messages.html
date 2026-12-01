@@ -270,6 +270,7 @@
             }
             var url = scroll.dataset.updatesUrl;
             var lastId = parseInt(scroll.dataset.lastId, 10) || 0;
+            var shown = {}; // IDs already added, so overlapping polls never add a message twice
 
             function el(tag, className, text) {
                 var node = document.createElement(tag);
@@ -317,11 +318,14 @@
                             return;
                         }
                         var nearBottom = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 120;
+                        // Updates come sorted by time, and IDs can be slightly out of order when
+                        // both people send at once, so add every new one and keep the highest ID.
                         messages.forEach(function (m) {
-                            if (m.id > lastId) {
+                            if (!shown[m.id]) {
+                                shown[m.id] = true;
                                 addMessage(m);
-                                lastId = m.id;
                             }
+                            lastId = Math.max(lastId, m.id);
                         });
                         if (nearBottom) {
                             scroll.scrollTop = scroll.scrollHeight;

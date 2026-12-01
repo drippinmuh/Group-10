@@ -79,6 +79,8 @@ public class MessageController {
         model.addAttribute("messages", thread.messages());
         model.addAttribute("otherParty", otherParty);
         addInbox(model, auth.getName());
+        // CurrentUserAdvice counted unread before this conversation was marked read; refresh the badge.
+        model.addAttribute("unreadMessageCount", messagingService.countUnread(auth.getName()));
         return "messages";
     }
 
