@@ -28,18 +28,32 @@ public class NominatimClient {
 
     @Autowired
     public NominatimClient(
-            @Value("${nominatim.base-url:https://nominatim.openstreetmap.org}") String baseUrl,
-            @Value("${nominatim.user-agent:SFU-Marketplace/1.0 (CMPT 276 Group 10; https://group-10-2hy5.onrender.com)}") String userAgent) {
-        this(RestClient.builder(), baseUrl, userAgent);
+            @Value("${nominatim.base-url:${NOMINATIM_BASE_URL:https://nominatim.openstreetmap.org}}") String baseUrl,
+            @Value("${nominatim.user-agent:SFU-Marketplace/1.0 (CMPT 276 Group 10; https://group-10-2hy5.onrender.com)}") String userAgent,
+            @Value("${NOMINATIM_API_KEY:}") String apiKey) {
+        this(RestClient.builder(), baseUrl, userAgent, apiKey);
+    }
+    public NominatimClient(String baseUrl, String userAgent) {
+        this(RestClient.builder(), baseUrl, userAgent, "");
     }
 
-    /** Lets tests pass in a builder bound to MockRestServiceServer. */
     public NominatimClient(RestClient.Builder builder, String baseUrl, String userAgent) {
+        this(builder, baseUrl, userAgent, "");
+    }
+
+    public NominatimClient(RestClient.Builder builder, String baseUrl, String userAgent, String apiKey) {
         this.restClient = builder
                 .baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.USER_AGENT, userAgent)
+                .defaultHeaders(headers -> {
+                    if (!apiKey.isBlank()) {
+                        headers.setBearerAuth(apiKey);
+                    }
+                })
                 .build();
     }
+
+  
 
     public List<MeetupLocation> search(String query, SfuCampus campus) {
         NominatimPlace[] places = restClient.get()
